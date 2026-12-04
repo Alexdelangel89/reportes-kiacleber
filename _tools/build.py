@@ -112,7 +112,9 @@ if __name__=='__main__':
             p=os.path.join(RAW,f)
             if os.path.exists(p): new+=meta_rows(p, brand)
         gp=os.path.join(RAW,gfile)
-        if os.path.exists(gp): new+=google_rows(gp, brand)
+        if os.path.exists(gp):
+            first=min([x['d'] for x in new], default='0000')
+            new+=[x for x in google_rows(gp, brand) if x['d']>=first]
         out=outs[brand]
         prev=json.load(open(out)) if os.path.exists(out) else {}
         rows=merge(prev.get('rows',[]),new)
