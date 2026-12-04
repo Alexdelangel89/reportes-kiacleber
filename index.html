@@ -193,12 +193,12 @@ function draw(){
 }
 
 function renderGoals(to){
-  const gm=D.goals_month,[y,m]=gm.split('-').map(Number),dim=new Date(y,m,0).getDate();
-  if(!to.startsWith(gm)){$('goalSub').textContent='';$('goals').innerHTML=`<p class="empty">Las metas cargadas son de ${MES[m-1]} ${y}. Elige una fecha de ese mes para ver el avance.</p>`;return}
+  const gm=to.slice(0,7),[y,m]=gm.split('-').map(Number),dim=new Date(y,m,0).getDate(),GL=D.GM[gm];
+  if(!GL){$('goalTitle').textContent='Avance contra la meta del mes';$('goalSub').textContent='';$('goals').innerHTML=`<p class="empty">No hay metas cargadas para ${MES[m-1]} ${y}.</p>`;return}
   const day=Number(to.slice(8)),pace=day/dim;
   $('goalTitle').textContent=`Avance contra la meta de ${MES[m-1]}`;
   $('goalSub').textContent=`Del 1 al ${day} de ${MES[m-1]}. Para ir en ritmo, cada línea debe llevar ${pct(pace)} de su objetivo; la línea vertical en cada barra marca ese punto.`;
-  const G=goals.filter(g=>match({...g,ch:'Meta'}));
+  const G=GL.filter(g=>match({...g,ch:'Meta'}));
   if(!G.length||F.ch==='Google'){$('goals').innerHTML='<p class="empty">No hay metas para este filtro.</p>';return}
   const M=rows.filter(x=>x.d>=gm+'-01'&&x.d<=to&&x.ch==='Meta');
   const byA=uniq(G.map(g=>g.a));
@@ -252,7 +252,7 @@ $('reset').addEventListener('click',()=>{for(const k in F)F[k]='';$('preset').va
 const ro=new ResizeObserver(draw);ro.observe($('chart'));
 
 fetch('data.json').then(r=>r.json()).then(d=>{
-  D=d;rows=d.rows;goals=d.goals;const B=BRANDS[d.brand]||BRANDS.kia;
+  D=d;rows=d.rows;D.GM=Array.isArray(d.goals)?{[d.goals_month]:d.goals}:(d.goals||{});goals=Object.values(D.GM).flat();const B=BRANDS[d.brand]||BRANDS.kia;
   const st=document.documentElement.style;st.setProperty('--brandbg',B.bg);st.setProperty('--acc',B.acc);
   if(d.brand==='hyundai')st.setProperty('--brand','light-dark(#002c5f,#7fb2e5)');
   document.title='Reporte '+B.name;$('who').textContent=B.name+' · Reporte de pauta digital';

@@ -11,7 +11,7 @@ PRETTY = {'SELTOS_HEV':'Seltos HEV','SPORTAGE_HEV':'Sportage HEV','TUCSON_HEV':'
           'CRETA GRAND':'Creta Grand','GRAND_I10':'Grand i10','K3':'K3','K4':'K4','SELTOS':'Seltos','SPORTAGE':'Sportage','SONET':'Sonet',
           'CRETA':'Creta','TUCSON':'Tucson','VENUE':'Venue','ELANTRA':'Elantra','PALISADE':'Palisade'}
 SPECIAL = [('10_AÑOS','10 años Kia Cleber'),('ENGANCHE','Enganche 10%'),('VUELVE_CASA','Vuelve a casa'),('59_MIN','59 minutos o gratis'),
-           ('MILLÓN','Millón de unidades'),('OPEN','Open'),('OFERTA_LABORAL','Oferta laboral'),('FLOTY','Floty'),('LLANTAS','Llantas 4x3'),('SERV_24','Servicio 24/7')]
+           ('MILLÓN','Millón de unidades'),('OPEN','Open'),('OFERTA_LABORAL','Oferta laboral'),('FLOTY','Floty'),('LLANTAS','Llantas 4x3'),('SERV_24','Servicio 24/7'),('SERV24','Servicio 24/7'),('SERV_IMG_EXTRA','Servicio (extra)'),('NIRO','Niro'),('EV3','EV3'),('SEGURO_GAP','Seguro GAP'),('MEJOR_MES','Mejor mes'),('BUEN_FIN','Buen Fin'),('AUTOFEST','Autofest')]
 
 def classify(name, brand):
     n = name.upper().replace(' _','_').replace('_ ','_')
@@ -60,12 +60,12 @@ def merge(old, new):
     keep = [x for x in old if (x['ch'], x['d']) not in days]
     return sorted(keep+new, key=lambda x:(x['d'], x['ch'], x['a'], x['c']))
 
-def kia_goals():
+def kia_goals(sheet='NUEVOS'):
     f=glob.glob('/mnt/user-data/uploads/*KIA*')
     if not f: return None
     g=[]; txt=open(f[0]).read()
     m = {'K4':'K4','K3':'K3','Sportage':'Sportage','Sportage Hibrida':'Sportage HEV','Seltos':'Seltos','Seltos Hibrida':'Seltos HEV','Sonet':'Sonet'}
-    sect = txt.split('## Sheet name: NUEVOS\n')[1].split('## Sheet name')[0]
+    sect = txt.split('## Sheet name: %s\n' % sheet)[1].split('## Sheet name')[0]
     semi = txt.split('## Sheet name: SEMINUEVOS\n')[1].split('## Sheet name')[0]
     import csv, io
     for block, deps in ((sect,'Nuevos'),(semi,None)):
@@ -82,11 +82,11 @@ def kia_goals():
             g.append(dict(r=reg,a=ag,dep=dep,m=mod,leads=int(row[5]),cpl=money(row[6]),inv=money(row[7])))
     return g
 
-def hyundai_goals():
+def hyundai_goals(sheet='Diciembre 2026 Bintent'):
     f=glob.glob('/mnt/user-data/uploads/*Hyundai*')
     if not f: return None
     txt=open(f[0]).read()
-    sect=txt.split('## Sheet name: Diciembre 2026 Bintent')[1]
+    sect=txt.split('## Sheet name: %s\n' % sheet)[1].split('## Sheet name')[0]
     import csv, io
     rows=list(csv.reader(io.StringIO(sect)))
     m={'Creta':'Creta','Creta Grand':'Creta Grand','Grand I10':'Grand i10','Elantra':'Elantra HEV','Tucson Gasolina':'Tucson','Venue':'Venue','Palisade':'Palisade HEV','Tucson HEV':'Tucson HEV'}
@@ -118,10 +118,17 @@ if __name__=='__main__':
         out=outs[brand]
         prev=json.load(open(out)) if os.path.exists(out) else {}
         rows=merge(prev.get('rows',[]),new)
-        g=goals()
-        if g is None: g=prev.get('goals',[])
-        gm=os.environ.get('GOALS_MONTH') or prev.get('goals_month','2026-12')
+        prevg=prev.get('goals',{})
+        if isinstance(prevg,list): prevg={prev.get('goals_month','2026-12'):prevg}
+        sheets={'kia':{'2026-11':'NUEVOS NOVIEMBRE','2026-12':'NUEVOS'},'hyundai':{'2026-11':'Noviembre 2026 Bintent','2026-12':'Diciembre 2026 Bintent'}}[brand]
+        g=dict(prevg)
+        for mon,sh in sheets.items():
+            try:
+                v=goals(sh)
+                if v: g[mon]=v
+            except Exception as ex: print('metas',brand,mon,'no:',ex)
+        gm=max(g) if g else ''
         os.makedirs(os.path.dirname(out) or '.',exist_ok=True)
         json.dump(dict(brand=brand, updated=os.environ.get('UPDATED',''), goals_month=gm, goals=g, rows=rows),
                   open(out,'w'), ensure_ascii=False, separators=(',',':'))
-        print(brand, len(rows), 'rows', len(g), 'goals ->', out)
+        print(brand, len(rows), 'rows', {k:len(v) for k,v in g.items()}, 'goals ->', out)
