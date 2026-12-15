@@ -43,7 +43,7 @@ def meta_rows(path, brand):
     for e in ents:
         reg,ag,dep,mod = classify(e['name'], brand)
         out.append(dict(d=e['date_start'], ch='Meta', r=reg, a=ag, dep=dep, m=mod, c=e['name'],
-                        sp=round(num(e['amount_spent']),2), ld=int(num(e['onsite_conversion_lead_grouped'] if 'onsite_conversion_lead_grouped' in e else e.get('lead'))), im=int(num(e.get('impressions'))), cl=int(num(e.get('clicks')))))
+                        sp=round(num(e['amount_spent']),2), ld=int(num(e['onsite_conversion_lead_grouped'])), im=int(num(e.get('impressions'))), cl=int(num(e.get('clicks')))))
     return out
 
 def google_rows(path, brand):
